@@ -220,7 +220,7 @@ class InvoiceService
     }
 
     /** Sazba výstupní DPH pro ubytování — jen když je dodavatel plátce DPH; jinak null (bez DPH). */
-    private function accommodationVatRate(): ?string
+    public function accommodationVatRate(): ?string
     {
         return $this->issuerProvider->current()->taxProfile->chargesOutputVat() ? VatRates::ACCOMMODATION : null;
     }

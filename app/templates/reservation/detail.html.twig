@@ -678,6 +678,14 @@
                                                 <button class="btn btn-sm btn-outline-primary">Poslat e-mailem</button>
                                             </form>
                                         {% endif %}
+                                        {% set recalculated = invoice_recalculated_total(inv) %}
+                                        {% if recalculated is not null and recalculated != inv.totalAmount %}
+                                            <form method="post" action="{{ path('invoice_recalculate', {id: inv.id}) }}"
+                                                  onsubmit="return confirm('Přepočítat fakturu {{ inv.number }} z {{ inv.totalAmount|money(inv.currency) }} na {{ recalculated|money(inv.currency) }} podle ceny rezervace? Číslo faktury zůstane, PDF se vygeneruje znovu.');">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('invoice-recalculate-' ~ inv.id) }}">
+                                                <button class="btn btn-sm btn-outline-primary" title="Cena rezervace je {{ recalculated|money(inv.currency) }}">Přepočítat podle ceny</button>
+                                            </form>
+                                        {% endif %}
                                         {% if not inv.isPaid %}
                                             <form method="post" action="{{ path('invoice_mark_paid', {id: inv.id}) }}">
                                                 <input type="hidden" name="_token" value="{{ csrf_token('invoice-paid-' ~ inv.id) }}">

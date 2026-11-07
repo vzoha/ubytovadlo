@@ -8,6 +8,12 @@ verzování dle [SemVer](https://semver.org/lang/cs/).
 
 ### Přidáno
 
+- **Přepočet nezaplacené faktury podle ceny rezervace.** Když se cena rezervace liší od částky
+  na nezaplacené faktuře, nabídne řádek faktury tlačítko *Přepočítat podle ceny*. Faktura si ponechá
+  číslo i datum vystavení, dostane nové řádky, částku, QR platbu a PDF a na časové ose rezervace
+  přibude poznámka s původní a novou částkou. Dostupné u dodavatele bez výstupní DPH (neplátce,
+  identifikovaná osoba); u plátce se doklad opravuje opravným daňovým dokladem.
+
 - **Zprávy hostům přes WhatsApp a SMS na časové ose.** Rychlá zpráva může zastupovat automatickou
   zprávu (před příjezdem, před odjezdem, po pobytu) — volba *Zastupuje automatickou zprávu*
   v *Nastavení → Rychlé zprávy*. Odeslání takové zprávy přes WhatsApp nebo SMS naplánovanou akci

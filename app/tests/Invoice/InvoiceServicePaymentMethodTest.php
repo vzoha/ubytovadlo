@@ -19,12 +19,14 @@ use App\Enum\BillingMode;
 use App\Enum\Channel;
 use App\Enum\PaymentMethod;
 use App\Enum\ReservationStatus;
+use App\Enum\TaxProfile;
 use App\Invoice\CashRounding;
 use App\Invoice\DepositConfig;
 use App\Invoice\InvoiceNumber;
 use App\Invoice\InvoiceNumberAllocator;
 use App\Invoice\InvoiceNumberFormat;
 use App\Invoice\InvoicePdfRenderer;
+use App\Invoice\InvoiceRecalculator;
 use App\Invoice\InvoiceService;
 use App\Invoice\IssuerProfileProvider;
 use App\Invoice\SpaydGenerator;
@@ -43,6 +45,7 @@ use Symfony\Component\Clock\Clock;
 final class InvoiceServicePaymentMethodTest extends TestCase
 {
     private InvoiceService $service;
+    private InvoiceRecalculator $recalculator;
     private IncomeUpserter&MockObject $incomeUpserter;
 
     protected function setUp(): void
@@ -75,6 +78,8 @@ final class InvoiceServicePaymentMethodTest extends TestCase
 
         $this->incomeUpserter = $this->createMock(IncomeUpserter::class);
 
+        $depositConfig = new DepositConfig($settings);
+        $dispatcher = $this->createMock(EventDispatcherInterface::class);
         $this->service = new InvoiceService(
             $em,
             $invoiceRepo,
@@ -85,10 +90,11 @@ final class InvoiceServicePaymentMethodTest extends TestCase
             $this->createMock(CnbExchangeRateClient::class),
             $issuerProvider,
             $this->incomeUpserter,
-            new DepositConfig($settings),
-            $this->createMock(EventDispatcherInterface::class),
+            $depositConfig,
+            $dispatcher,
             new Clock(),
         );
+        $this->recalculator = new InvoiceRecalculator($em, $this->service, $issuerProvider, $depositConfig, $this->incomeUpserter, $dispatcher);
     }
 
     public function testSwitchToCashClearsBankAccountAndQr(): void
@@ -201,6 +207,55 @@ final class InvoiceServicePaymentMethodTest extends TestCase
 
         self::assertSame('3500.00', $invoice->getTotalAmount());
         self::assertCount(2, $invoice->getLines());
+    }
+
+    public function testRecalculateFollowsChangedReservationPrice(): void
+    {
+        $reservation = $this->webReservation();
+        $invoice = $this->service->issueFull($reservation, new \DateTimeImmutable('2026-05-29'));
+        $reservation->setPriceTotal('4100');
+
+        self::assertSame('4100.00', $this->recalculator->recalculatedTotal($invoice));
+        $this->incomeUpserter->expects(self::once())->method('recompute')->with($reservation);
+
+        $this->recalculator->recalculate($invoice);
+
+        self::assertSame('4100.00', $invoice->getTotalAmount());
+        self::assertCount(1, $invoice->getLines());
+        self::assertSame('4100.00', $invoice->getLines()->first()->getTotalPrice());
+        self::assertSame('2026-05-29', $invoice->getIssuedAt()->format('Y-m-d'), 'Datum vystavení zůstává.');
+    }
+
+    public function testRecalculateKeepsCashRounding(): void
+    {
+        $reservation = $this->webReservation();
+        $invoice = $this->service->issueFull($reservation, new \DateTimeImmutable('2026-05-29'));
+        $this->service->changePaymentMethod($invoice, PaymentMethod::CASH);
+        $reservation->setPriceTotal('4100.40');
+
+        $this->recalculator->recalculate($invoice);
+
+        self::assertSame('4100.00', $invoice->getTotalAmount());
+        self::assertNotNull($this->roundingLine($invoice));
+    }
+
+    public function testPaidInvoiceIsNotRecalculated(): void
+    {
+        $invoice = $this->service->issueFull($this->webReservation(), new \DateTimeImmutable('2026-05-29'));
+        $invoice->setPaidAt(new \DateTimeImmutable('2026-05-30'));
+
+        self::assertNull($this->recalculator->recalculatedTotal($invoice));
+        $this->expectException(\LogicException::class);
+        $this->recalculator->recalculate($invoice);
+    }
+
+    /** Plátce opravuje daňový doklad opravným dokladem, ne přepisem pod stejným číslem. */
+    public function testVatPayerInvoiceIsNotRecalculated(): void
+    {
+        $invoice = $this->service->issueFull($this->webReservation(), new \DateTimeImmutable('2026-05-29'));
+        $invoice->setTaxProfileSnapshot(TaxProfile::VAT_PAYER);
+
+        self::assertNull($this->recalculator->recalculatedTotal($invoice));
     }
 
     private function roundingLine(Invoice $invoice): ?InvoiceLine

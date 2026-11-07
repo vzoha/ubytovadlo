@@ -18,6 +18,7 @@ use App\Enum\GuestMessageStatus;
 use App\Enum\InvoiceType;
 use App\Enum\MessageKind;
 use App\Enum\PaymentMethod;
+use App\Invoice\InvoiceRecalculator;
 use App\Invoice\InvoiceService;
 use App\Mail\GuestMessageSender;
 use App\Mail\InvoiceMessageContext;
@@ -40,6 +41,7 @@ class InvoiceController extends AbstractController
         private readonly PdfStorage $pdfStorage,
         private readonly GuestMessageSender $sender,
         private readonly InvoiceMessageContext $invoiceContext,
+        private readonly InvoiceRecalculator $recalculator,
     ) {
     }
 
@@ -106,6 +108,20 @@ class InvoiceController extends AbstractController
         $this->addFlash('success', $successMessage($invoice));
 
         return $this->redirectToRoute('reservation_detail', ['id' => $reservation->getId()]);
+    }
+
+    #[Route('/invoice/{id}/recalculate', name: 'invoice_recalculate', methods: ['POST'], requirements: ['id' => '\d+'])]
+    public function recalculate(Invoice $invoice, Request $request): Response
+    {
+        $this->assertCsrf($request, 'invoice-recalculate-' . $invoice->getId());
+        try {
+            $this->recalculator->recalculate($invoice);
+            $this->addFlash('success', sprintf('Faktura %s přepočítána podle ceny rezervace. Pošlete hostovi nové PDF.', $invoice->getNumber()));
+        } catch (\LogicException $e) {
+            $this->addFlash('danger', $e->getMessage());
+        }
+
+        return $this->redirectToRoute('reservation_detail', ['id' => $invoice->getReservation()->getId()]);
     }
 
     #[Route('/invoice/{id}/mark-paid', name: 'invoice_mark_paid', methods: ['POST'], requirements: ['id' => '\d+'])]

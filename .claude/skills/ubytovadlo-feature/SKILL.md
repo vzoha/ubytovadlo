@@ -14,7 +14,7 @@ Repo je **veřejné OSS** (FSL). Každá funkce projde tímhle, ať se nic neroz
 - [ ] **Demo fixtures aktualizované** (`app:dev:seed-demo`, `app:dev:import-fixtures`), ať demo i screenshoty ukazují novou funkci na **neutrálních datech** (žádné reálné PII)
 - [ ] **UI podle design manuálu** (skill `ubytovadlo-ui`), pokud se sáhlo na šablony
 - [ ] **`docker compose exec app composer check` zelené** (cs:check + PHPStan L6 + PHPUnit)
-- [ ] **Revize kódu s opravou** — skill `ubytovadlo-revize`: pusť `tools/review-changed.sh` a projdi checklist, **závažné a střední nálezy oprav rovnou** (drobné jen zmiň), pak revizi i testy zopakuj. Na větší diff `/code-review --fix`. Revize patří **před** changelog — do changelogu jde až hotový tvar funkce.
+- [ ] **Revize kódu s opravou** — skill `ubytovadlo-revize`: pusť `tools/review-changed.sh` a projdi checklist, **závažné a střední nálezy oprav rovnou** (drobné jen zmiň), pak revizi i testy zopakuj. Na větší diff `/code-review --fix`. Před každým commitem navíc pusť skill `/golemos-dev:clean-code` nad změnami a jeho opravy přijmi. Revize patří **před** changelog — do changelogu jde až hotový tvar funkce.
 - [ ] Záznam do `CHANGELOG.md`, sekce `[Unreleased]`
 - [ ] `git status` přečtený — vím, co přidávám
 
