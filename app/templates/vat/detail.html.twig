@@ -142,6 +142,8 @@
                         <a href="{{ path('vat_booking_invoice_pdf', {id: summary.invoice.id}) }}" target="_blank" class="btn btn-sm btn-outline-secondary">
                             📄 Otevřít PDF
                         </a>
+                    {% elseif not summary.hasBookingReservations %}
+                        <p class="text-muted mb-0">V tomto měsíci žádné Booking rezervace.</p>
                     {% else %}
                         <p class="text-muted mb-0">Booking faktura zatím nepřišla — typicky chodí 3. den následujícího měsíce.</p>
                     {% endif %}

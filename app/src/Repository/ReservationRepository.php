@@ -160,6 +160,8 @@ class ReservationRepository extends ServiceEntityRepository
 
     /**
      * Rezervace s odjezdem v daném měsíci a vyplněnou provizí — vstup pro DPH za měsíc.
+     * Zrušené vynechává: storno zdarma OTA nefakturuje, poplatek za storno
+     * se ukáže jako rozdíl proti faktuře OTA.
      * U Booking je DUZP poslední den měsíce odjezdu (faktura vychází z termínu odjezdu).
      * U Airbnb je DUZP datum check-outu jednotlivé rezervace.
      *
@@ -173,8 +175,10 @@ class ReservationRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('r')
             ->andWhere('r.checkOut BETWEEN :from AND :to')
             ->andWhere('r.commissionAmount IS NOT NULL')
+            ->andWhere('r.status != :cancelled')
             ->setParameter('from', $from)
             ->setParameter('to', $to)
+            ->setParameter('cancelled', ReservationStatus::CANCELLED)
             ->orderBy('r.checkOut', 'ASC');
 
         if ($channel !== null) {
@@ -185,6 +189,8 @@ class ReservationRepository extends ServiceEntityRepository
     }
 
     /**
+     * Nezrušené rezervace s provizí OTA (zrušené viz findCommissionableByCheckoutMonth).
+     *
      * @return Reservation[]
      */
     public function findAllWithCommission(): array
@@ -192,6 +198,8 @@ class ReservationRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('r')
             ->andWhere('r.commissionAmount IS NOT NULL')
             ->andWhere('r.checkOut IS NOT NULL')
+            ->andWhere('r.status != :cancelled')
+            ->setParameter('cancelled', ReservationStatus::CANCELLED)
             ->orderBy('r.checkOut', 'ASC')
             ->getQuery()
             ->getResult();

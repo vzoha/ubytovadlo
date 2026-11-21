@@ -394,6 +394,7 @@ class VatController extends AbstractController
             // Pro DPH přiznání (§101 ZDPH) — celé koruny.
             'filingBaseCzk' => (int) round($summary->sumBaseCzk),
             'filingVatCzk' => (int) round($summary->sumVatCzk),
+            'hasBookingReservations' => $summary->hasBookingReservations,
             'bookingReservationSum' => $summary->bookingReservationSum,
             'bookingDelta' => $bookingDelta,
             'airbnbReservationSum' => $summary->airbnbReservationSum,

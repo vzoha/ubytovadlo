@@ -117,6 +117,35 @@ final class VatControllerTest extends WebTestCase
         self::assertStringContainsString('421,63', $body);
     }
 
+    /** Storno zdarma OTA nefakturuje — zrušená rezervace do DPH nepatří. */
+    public function testCancelledReservationIsLeftOutOfVat(): void
+    {
+        $cancelled = new Reservation(Channel::BOOKING, new \DateTimeImmutable('2026-10-28'));
+        $cancelled->setCheckOut(new \DateTimeImmutable('2026-10-31'));
+        $cancelled->setStatus(ReservationStatus::CANCELLED);
+        $cancelled->setCommissionAmount('49.45');
+        $cancelled->setCommissionCurrency('EUR');
+        $cancelled->setVatReverseCharge(new VatReverseCharge(
+            duzp: new \DateTimeImmutable('2026-10-31'),
+            cnbRate: '24.36000000',
+            cnbRateDate: new \DateTimeImmutable('2026-10-30'),
+            baseCzk: '1204.60',
+            amountCzk: '252.97',
+        ));
+        $this->em->persist($cancelled);
+        $this->em->flush();
+
+        $this->client->request('GET', '/dph');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('2026-10', (string) $this->client->getResponse()->getContent());
+
+        $this->client->request('GET', '/dph/2026-10');
+        self::assertResponseIsSuccessful();
+        $body = (string) $this->client->getResponse()->getContent();
+        self::assertStringNotContainsString('252,97', $body);
+        self::assertStringNotContainsString('Booking faktura zatím nepřišla', $body);
+    }
+
     public function testDetailRendersAllPieces(): void
     {
         $this->client->request('GET', '/dph/2026-04');
