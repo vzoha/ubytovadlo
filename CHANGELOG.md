@@ -175,6 +175,9 @@ verzování dle [SemVer](https://semver.org/lang/cs/).
 
 ### Opraveno
 
+- **Bezpečnostní aktualizace závislostí.** Symfony 7.4.23, league/commonmark 2.10.7 a navazující
+  balíčky; `composer audit` bez nálezů.
+
 - **Zrušené rezervace se do DPH nepočítají.** Přehled DPH, podklad CSV, kontrola proti fakturám
   OTA i upozornění na vznik identifikované osoby berou jen nezrušené rezervace. Storno zdarma OTA
   nefakturuje; poplatek za storno se ukáže jako rozdíl proti faktuře. Měsíc bez rezervace
