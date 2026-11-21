@@ -175,6 +175,10 @@ verzování dle [SemVer](https://semver.org/lang/cs/).
 
 ### Opraveno
 
+- **Proběhlé OTA pobyty se ze synchronizace iCal neruší.** Booking z feedu maže i pobyty po
+  odjezdu; rezervace, která z feedu zmizí, se zruší jen tehdy, když pobyt ještě nezačal.
+  Storno po příjezdu hlásí OTA e-mailem.
+
 - **Časy zapsané cronem v pražském čase.** Aplikace si pásmo `Europe/Prague` nastavuje sama, takže
   cron i web zapisují čas stejně, i když má hosting pro příkazovou řádku nastavené UTC.
 

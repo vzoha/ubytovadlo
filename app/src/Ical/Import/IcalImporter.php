@@ -220,6 +220,10 @@ final class IcalImporter
      * Stornuje rezervace kanálu založené z feedu, jejichž UID v tomto běhu
      * nedorazilo (host zrušil na OTA), a vrátí je.
      *
+     * Jen pobyty, které ještě nezačaly: OTA z feedu maže i proběhlé pobyty
+     * (Booking po odjezdu), takže zmizení začatého pobytu storno neznamená.
+     * Storno po příjezdu (no-show) hlásí OTA mailem.
+     *
      * @param array<string, true> $seen
      *
      * @return list<Reservation> stornované rezervace
@@ -227,9 +231,10 @@ final class IcalImporter
     private function cancelVanished(Channel $channel, \DateTimeImmutable $from, array $seen): array
     {
         $cancelled = [];
+        $today = new \DateTimeImmutable('today');
         foreach ($this->reservations->findActiveIcalReservations($channel, $from) as $reservation) {
             $uid = $reservation->getIcalUid();
-            if ($uid !== null && !isset($seen[$uid])) {
+            if ($uid !== null && !isset($seen[$uid]) && $reservation->getCheckIn() > $today) {
                 $reservation->setStatus(ReservationStatus::CANCELLED);
                 $cancelled[] = $reservation;
             }

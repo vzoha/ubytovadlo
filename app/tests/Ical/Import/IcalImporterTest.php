@@ -189,6 +189,24 @@ final class IcalImporterTest extends KernelTestCase
         self::assertSame(ReservationStatus::NEEDS_DETAILS, $this->reservations->findByIcalUid('b@booking.com')?->getStatus());
     }
 
+    public function testDoesNotCancelStartedStayThatVanished(): void
+    {
+        // Booking maže z feedu i proběhlé pobyty — po příjezdu zmizení není storno.
+        $today = new \DateTimeImmutable('today');
+        $future = $this->event('b@booking.com', $this->start, $this->end);
+        $this->importFeed($this->ics(
+            $this->event('arrived-today@booking.com', $today, $today->modify('+2 days')),
+            $this->event('in-stay@booking.com', $today->modify('-1 day'), $today->modify('+1 day')),
+            $future,
+        ));
+
+        $result = $this->importFeed($this->ics($future));
+
+        self::assertSame(0, $result->cancelled);
+        self::assertSame(ReservationStatus::NEEDS_DETAILS, $this->reservations->findByIcalUid('arrived-today@booking.com')?->getStatus());
+        self::assertSame(ReservationStatus::NEEDS_DETAILS, $this->reservations->findByIcalUid('in-stay@booking.com')?->getStatus());
+    }
+
     public function testCancelledReservationLosesEstimatedIncome(): void
     {
         $feed = [
