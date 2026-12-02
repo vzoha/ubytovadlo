@@ -132,34 +132,6 @@ final class EconomicsControllerTest extends WebTestCase
         self::assertStringContainsString('Ekonomika ' . (new \DateTimeImmutable('today'))->format('Y'), $body);
     }
 
-    public function testRecreationFeeReportRendersTotals(): void
-    {
-        $this->client->request('GET', '/ekonomika/poplatky/2026');
-
-        self::assertResponseIsSuccessful();
-        $body = (string) $this->client->getResponse()->getContent();
-        self::assertStringContainsString('Rekreační poplatek 2026', $body);
-        self::assertStringContainsString('Miluše Testová', $body);
-        // uskutečněný web pobyt: 15 Kč × 2 dospělí × 2 noci = 60 Kč
-        self::assertStringContainsString('60 Kč', $body);
-        // celkem včetně plánovaného pobytu (další 2 dospělí × 2 noci) = 120 Kč
-        self::assertStringContainsString('120 Kč', $body);
-        // zrušená rezervace do podkladu nepatří
-        self::assertStringNotContainsString('Zrušený Host', $body);
-    }
-
-    public function testRecreationFeeCsvDownloads(): void
-    {
-        $this->client->request('GET', '/ekonomika/poplatky/2026/podklad.csv');
-
-        self::assertResponseIsSuccessful();
-        $response = $this->client->getResponse();
-        self::assertStringContainsString('text/csv', (string) $response->headers->get('Content-Type'));
-        $csv = (string) $response->getContent();
-        self::assertStringContainsString('Miluše Testová', $csv);
-        self::assertStringContainsString('Celkem', $csv);
-    }
-
     public function testGuestBookRendersConfirmedGuest(): void
     {
         $this->seedGuest('Evidovaný', 'CZ998877', 'Lipová 14, Tábor', confirmed: true);

@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Customer;
+use App\Entity\RecreationFeeRemittance;
 use App\Entity\Reservation;
 use App\Enum\Channel;
 use App\Enum\ReservationStatus;
@@ -387,6 +388,33 @@ class ReservationRepository extends ServiceEntityRepository
             ->orderBy('r.checkIn', 'ASC')
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * Pobyty, za které se obci ještě rekreační poplatek neodvedl, bez zrušených
+     * a neúplných. S `$until` jen s příjezdem nejpozději toho dne.
+     *
+     * @return Reservation[]
+     */
+    public function findWithoutRecreationFeeRemittance(?\DateTimeImmutable $until = null): array
+    {
+        $remitted = $this->getEntityManager()->createQueryBuilder()
+            ->select('1')
+            ->from(RecreationFeeRemittance::class, 'f')
+            ->join('f.reservations', 'fr')
+            ->where('fr = r');
+
+        $expr = $this->getEntityManager()->getExpressionBuilder();
+        $qb = $this->createQueryBuilder('r')
+            ->andWhere('r.status NOT IN (:skip)')
+            ->andWhere($expr->not($expr->exists($remitted->getDQL())))
+            ->setParameter('skip', [ReservationStatus::CANCELLED, ReservationStatus::NEEDS_DETAILS])
+            ->orderBy('r.checkIn', 'ASC');
+        if ($until !== null) {
+            $qb->andWhere('r.checkIn <= :until')->setParameter('until', $until);
+        }
+
+        return $qb->getQuery()->getResult();
     }
 
     /**

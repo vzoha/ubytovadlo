@@ -1,0 +1,60 @@
+<style>
+    body { font-size: 9pt; color: #222; }
+    h1 { font-size: 14pt; margin: 0 0 2mm; }
+    .meta { color: #555; margin-bottom: 5mm; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; border-bottom: 0.4mm solid #333; padding: 1.2mm 1.5mm; font-weight: bold; }
+    td { border-bottom: 0.2mm solid #ccc; padding: 1.2mm 1.5mm; }
+    .num { text-align: right; }
+    tfoot td { border-top: 0.4mm solid #333; border-bottom: none; font-weight: bold; }
+    .note { color: #555; margin-top: 4mm; }
+</style>
+
+<h1>Seznam hostů k rekreačnímu poplatku</h1>
+<div class="meta">
+    {{ issuer.name }}{% if issuer.street %}, {{ issuer.street }}, {{ issuer.zip }} {{ issuer.city }}{% endif %}<br>
+    {% if sheet.firstCheckIn %}Pobyty {{ sheet.firstCheckIn|date('j. n. Y') }} – {{ sheet.lastCheckOut|date('j. n. Y') }}{% endif %}
+    {% if remittance %} · odvedeno {{ remittance.paidOn|date('j. n. Y') }}{% endif %}
+</div>
+
+<table>
+    <thead>
+    <tr>
+        <th>Příjezd</th>
+        <th>Odjezd</th>
+        <th class="num">Nocí</th>
+        <th>Jméno</th>
+        <th class="num">Dospělých</th>
+        <th class="num">Dětí</th>
+        <th class="num">Hostů</th>
+        <th class="num">Poplatek</th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for line in sheet.lines %}
+        <tr>
+            <td>{{ line.reservation.checkIn|date('j. n. Y') }}</td>
+            <td>{{ line.reservation.checkOut ? line.reservation.checkOut|date('j. n. Y') : '—' }}</td>
+            <td class="num">{{ line.nights }}</td>
+            <td>{{ line.reservation.guestName ?? '—' }}</td>
+            <td class="num">{{ line.adults }}</td>
+            <td class="num">{{ line.children }}</td>
+            <td class="num">{{ line.guests }}</td>
+            <td class="num">{{ line.feeCzk|number_format(0, ',', ' ') }} Kč</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot>
+    <tr>
+        <td colspan="2">Celkem · {{ sheet.lines|length }} pobytů</td>
+        <td class="num">{{ sheet.nights }}</td>
+        <td></td>
+        <td class="num">{{ sheet.adults }}</td>
+        <td class="num">{{ sheet.children }}</td>
+        <td class="num">{{ sheet.guests }}</td>
+        <td class="num">{{ (remittance ? remittance.amountCzk : sheet.feeCzk)|number_format(0, ',', ' ') }} Kč</td>
+    </tr>
+    </tfoot>
+</table>
+
+<p class="note">Sazba {{ sheet.feePerAdultNight }} Kč za dospělého a noc, děti jsou od poplatku osvobozené.</p>

@@ -1,0 +1,151 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rekreační poplatek — {{ brand_name }}{% endblock %}
+
+{% block body %}
+    <a href="{{ path('economics_overview') }}" class="text-decoration-none small">← Ekonomika</a>
+    <h1 class="h3 mb-2 mt-1">Rekreační poplatek</h1>
+    <p class="text-muted small mb-4">
+        Pobyty, za které se obci ještě poplatek neodvedl. Z vybraných pobytů vznikne seznam hostů pro obec
+        a po zaplacení se zapíše odvod — tyto pobyty se pak v dalším podkladu neobjeví.
+        Poplatek je {{ sheet.feePerAdultNight }} Kč za dospělého a noc, děti jsou osvobozené.
+    </p>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-2">
+        <h2 class="h5 mb-0">K odvodu</h2>
+        <form method="get" class="d-flex flex-wrap align-items-end gap-2">
+            <label class="small text-muted" for="fee-until">Příjezd do</label>
+            <input type="date" id="fee-until" name="do" value="{{ until|date('Y-m-d') }}" class="form-control form-control-sm w-auto">
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Zobrazit</button>
+        </form>
+    </div>
+
+    <form method="post" id="fee-selection">
+        <div class="card mb-4">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0 small">
+                    <thead class="text-muted">
+                    <tr>
+                        <th><input type="checkbox" class="form-check-input" id="fee-all" checked aria-label="Vybrat vše"></th>
+                        <th>Příjezd</th>
+                        <th>Odjezd</th>
+                        <th>Jméno</th>
+                        <th class="text-end">Dospělí</th>
+                        <th class="text-end d-none d-md-table-cell">Děti</th>
+                        <th class="text-end">Nocí</th>
+                        <th class="text-end">Poplatek</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for line in sheet.lines %}
+                        {% set r = line.reservation %}
+                        {% set planned = line.isPlanned(today) %}
+                        <tr {% if planned %}class="text-muted"{% endif %}>
+                            <td><input type="checkbox" class="form-check-input fee-pick" name="ids[]" value="{{ r.id }}" data-fee="{{ line.feeCzk }}" checked aria-label="Vybrat pobyt"></td>
+                            <td class="text-nowrap">
+                                <a href="{{ path('reservation_detail', {id: r.id}) }}">{{ r.checkIn|date('j. n. Y') }}</a>
+                                {% if planned %}<span class="badge text-bg-warning ms-1">plán</span>{% endif %}
+                            </td>
+                            <td class="text-nowrap">{{ r.checkOut ? r.checkOut|date('j. n. Y') : '—' }}</td>
+                            <td>{{ r.guestName ?? '—' }}</td>
+                            <td class="text-end">{{ line.adults }}</td>
+                            <td class="text-end text-muted d-none d-md-table-cell">{{ line.children }}</td>
+                            <td class="text-end">{{ line.nights }}</td>
+                            <td class="text-end text-nowrap">{{ line.feeCzk|number_format(0, ',', ' ') }} Kč</td>
+                        </tr>
+                    {% else %}
+                        <tr class="table-empty"><td colspan="8" class="text-center text-muted py-3">Všechny pobyty s příjezdem do {{ until|date('j. n. Y') }} jsou odvedené.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if not sheet.isEmpty %}
+                <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span class="small">Vybráno <strong id="fee-count">{{ sheet.lines|length }}</strong> pobytů · <strong id="fee-sum">{{ sheet.feeCzk|number_format(0, ',', ' ') }}</strong> Kč</span>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" formaction="{{ path('recreation_fee_selection_pdf') }}" class="btn btn-sm btn-outline-secondary">Stáhnout PDF</button>
+                        <button type="submit" formaction="{{ path('recreation_fee_selection_csv') }}" class="btn btn-sm btn-outline-secondary">Stáhnout CSV</button>
+                        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#modalRemit">+ Zapsat odvod</button>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="modal fade" id="modalRemit" tabindex="-1" aria-labelledby="modalRemitLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title h6 mb-0" id="modalRemitLabel">Zapsat odvod</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zavřít"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="_token" value="{{ csrf_token('recreation-fee-remit') }}">
+                        <label class="form-label" for="fee-paid-on">Zaplaceno obci</label>
+                        <input type="date" id="fee-paid-on" name="paidOn" value="{{ today|date('Y-m-d') }}" class="form-control" required>
+                        <div class="form-text">Odvod za vybrané pobyty, celkem <span id="fee-sum-modal">{{ sheet.feeCzk|number_format(0, ',', ' ') }}</span> Kč.</div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Zrušit</button>
+                        <button type="submit" formaction="{{ path('recreation_fee_remit') }}" class="btn btn-primary">Uložit</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <h2 class="h5 mb-2">Odvody</h2>
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0 small">
+                <thead class="text-muted">
+                <tr>
+                    <th>Zaplaceno</th>
+                    <th>Pobyty</th>
+                    <th class="text-end">Pobytů</th>
+                    <th class="text-end">Částka</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for f in remittances %}
+                    {% set s = remittedSheets[f.id] %}
+                    <tr>
+                        <td class="text-nowrap">{{ f.paidOn|date('j. n. Y') }}</td>
+                        <td class="text-nowrap">{% if s.firstCheckIn %}{{ s.firstCheckIn|date('j. n. Y') }} – {{ s.lastCheckOut|date('j. n. Y') }}{% else %}—{% endif %}</td>
+                        <td class="text-end">{{ s.lines|length }}</td>
+                        <td class="text-end text-nowrap">{{ f.amountCzk|number_format(0, ',', ' ') }} Kč</td>
+                        <td class="text-end text-nowrap">
+                            <a href="{{ path('recreation_fee_remittance_pdf', {id: f.id}) }}" class="btn btn-sm btn-outline-secondary py-0">PDF</a>
+                            <form method="post" action="{{ path('recreation_fee_remittance_delete', {id: f.id}) }}" class="d-inline"
+                                  onsubmit="return confirm('Smazat odvod? Jeho pobyty budou znovu k odvodu.');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('recreation-fee-remittance-delete-' ~ f.id) }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-0">Smazat</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr class="table-empty"><td colspan="5" class="text-center text-muted py-3">Zatím žádný zapsaný odvod.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        (() => {
+            const picks = [...document.querySelectorAll('.fee-pick')];
+            const all = document.getElementById('fee-all');
+            const fmt = new Intl.NumberFormat('cs-CZ');
+            const update = () => {
+                const chosen = picks.filter(p => p.checked);
+                const sum = fmt.format(chosen.reduce((acc, p) => acc + Number(p.dataset.fee), 0));
+                document.getElementById('fee-count')?.replaceChildren(String(chosen.length));
+                document.getElementById('fee-sum')?.replaceChildren(sum);
+                document.getElementById('fee-sum-modal')?.replaceChildren(sum);
+                all.checked = chosen.length === picks.length;
+            };
+            all.addEventListener('change', () => { picks.forEach(p => { p.checked = all.checked; }); update(); });
+            picks.forEach(p => p.addEventListener('change', update));
+        })();
+    </script>
+{% endblock %}

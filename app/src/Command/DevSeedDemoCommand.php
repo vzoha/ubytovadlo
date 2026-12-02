@@ -30,6 +30,7 @@ use App\Entity\Invoice;
 use App\Entity\LedgerEntry;
 use App\Entity\Payment;
 use App\Entity\QuickMessage;
+use App\Entity\RecreationFeeRemittance;
 use App\Entity\Reservation;
 use App\Entity\Setting;
 use App\Entity\TaskCompletion;
@@ -52,6 +53,8 @@ use App\GuestMail\GuestEmailMatcher;
 use App\Invoice\InvoiceService;
 use App\Mail\MessageLocales;
 use App\Mcp\Tool\PropertyInfoTool;
+use App\Profit\ReservationProfitCalculator;
+use App\RecreationFee\RecreationFeeSheetBuilder;
 use App\Repository\CleaningRepository;
 use App\Task\TaskCatalog;
 use Doctrine\DBAL\Connection;
@@ -125,6 +128,7 @@ class DevSeedDemoCommand extends Command
         $this->seedCustomerNotes($io);
         $this->seedGuestEmails($io);
         $this->seedReservationIncomes($reservations, $io);
+        $this->seedRecreationFeeRemittance($reservations, $io);
         $this->seedVatPeriods($io);
 
         $io->success(sprintf('Hotovo. Naseedováno %d rezervací + faktury, úklidy, elektřina, DPH, termíny.', count($reservations)));
@@ -141,6 +145,7 @@ class DevSeedDemoCommand extends Command
             'booking_monthly_invoice', 'vat_period', 'electricity_reading', 'electricity_tariff',
             'payment', 'email_log', 'guest_email', 'reservation', 'customer_distinct_pair', 'customer', 'app_user', 'setting', 'accommodation_profile',
             'quick_message', 'task_completion', 'recurring_task',
+            'recreation_fee_remittance_reservation', 'recreation_fee_remittance',
         ];
         $this->connection->executeStatement('SET FOREIGN_KEY_CHECKS = 0');
         foreach ($tables as $table) {
@@ -215,6 +220,33 @@ class DevSeedDemoCommand extends Command
 
         $this->em->flush();
         $io->writeln('  Hlídané termíny vytvořeny.');
+    }
+
+    /**
+     * Odvod rekreačního poplatku za pobyty s příjezdem do konce letošního
+     * března — na stránce poplatku je vidět zapsaný odvod i pobyty k odvodu.
+     *
+     * @param Reservation[] $reservations
+     */
+    private function seedRecreationFeeRemittance(array $reservations, SymfonyStyle $io): void
+    {
+        $cutoff = new \DateTimeImmutable('last day of march this year');
+        $remitted = array_values(array_filter(
+            $reservations,
+            static fn (Reservation $r): bool => $r->getCheckIn() <= $cutoff
+                && !\in_array($r->getStatus(), [ReservationStatus::CANCELLED, ReservationStatus::NEEDS_DETAILS], true),
+        ));
+        if ($remitted === []) {
+            return;
+        }
+
+        $fee = 0;
+        foreach ($remitted as $r) {
+            $fee += RecreationFeeSheetBuilder::stayFee(ReservationProfitCalculator::RECREATION_FEE_DEFAULT, $r, RecreationFeeSheetBuilder::nights($r));
+        }
+        $this->em->persist(new RecreationFeeRemittance($cutoff->modify('+10 days'), sprintf('%d.00', $fee), $remitted));
+        $this->em->flush();
+        $io->writeln(sprintf('  Odvod rekreačního poplatku za %d pobytů.', \count($remitted)));
     }
 
     /** Demo účty + pár neutrálních výdajů, převod a uzávěrka (žádné reálné PII). */

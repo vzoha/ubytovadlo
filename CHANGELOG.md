@@ -8,6 +8,13 @@ verzování dle [SemVer](https://semver.org/lang/cs/).
 
 ### Přidáno
 
+- **Odvody rekreačního poplatku obci.** *Ekonomika → Rekreační poplatek* ukazuje pobyty, za které se
+  obci ještě poplatek neodvedl, i s pobyty z minulých let. Z vybraných pobytů vznikne seznam hostů
+  pro obec v PDF nebo CSV (příjezd, odjezd, noci, jméno, dospělí, děti, hosté, poplatek). Po zaplacení
+  se zapíše odvod s datem a částkou. Jeho pobyty se pak v dalším podkladu neobjeví a seznam k odvodu
+  si jde kdykoli znovu stáhnout. Pobyty je možné omezit datem příjezdu, plánované pobyty jsou
+  označené.
+
 - **Přepočet nezaplacené faktury podle ceny rezervace.** Když se cena rezervace liší od částky
   na nezaplacené faktuře, nabídne řádek faktury tlačítko *Přepočítat podle ceny*. Faktura si ponechá
   číslo i datum vystavení, dostane nové řádky, částku, QR platbu a PDF a na časové ose rezervace

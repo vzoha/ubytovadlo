@@ -19,6 +19,7 @@ use App\Enum\InvoiceType;
 use App\Enum\ReservationStatus;
 use App\Formatting\Money;
 use App\Invoice\TaxProfileConfig;
+use App\RecreationFee\RecreationFeeSheetBuilder;
 use App\Repository\CleaningRepository;
 use App\Repository\InvoiceRepository;
 use App\Repository\ReservationReceiptRepository;
@@ -130,7 +131,7 @@ final class ReservationProfitCalculator
 
         $cleaningCzk = $cleaning !== null ? sprintf('%d.00', $cleaning->getCostCzk()) : '0.00';
 
-        $recreationFeeCzk = sprintf('%d.00', $feePerAdultNight * $r->getGuestsAdult() * $nights);
+        $recreationFeeCzk = sprintf('%d.00', RecreationFeeSheetBuilder::stayFee($feePerAdultNight, $r, $nights));
 
         $commission = $this->commissionExpense($r);
 
