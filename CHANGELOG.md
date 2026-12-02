@@ -8,6 +8,10 @@ verzování dle [SemVer](https://semver.org/lang/cs/).
 
 ### Přidáno
 
+- **Doplnění starší korespondence s hosty.** `app:guest-mail:sync --od=RRRR-MM-DD` stáhne poštu
+  ze schránky hostů od zadaného dne a přiřadí ji k hostům a rezervacím. Zprávy, které už aplikace má,
+  přeskočí.
+
 - **Odvody rekreačního poplatku obci.** *Ekonomika → Rekreační poplatek* ukazuje pobyty, za které se
   obci ještě poplatek neodvedl, i s pobyty z minulých let. Z vybraných pobytů vznikne seznam hostů
   pro obec v PDF nebo CSV (příjezd, odjezd, noci, jméno, dospělí, děti, hosté, poplatek). Po zaplacení

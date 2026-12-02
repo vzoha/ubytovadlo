@@ -16,6 +16,7 @@ use App\GuestMail\GuestMailSync;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
@@ -28,6 +29,11 @@ class GuestMailSyncCommand extends Command
         parent::__construct();
     }
 
+    protected function configure(): void
+    {
+        $this->addOption('od', null, InputOption::VALUE_REQUIRED, 'Stáhnout poštu od tohoto dne (RRRR-MM-DD), třeba pro doplnění starší korespondence.');
+    }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
@@ -38,8 +44,19 @@ class GuestMailSyncCommand extends Command
             return Command::SUCCESS;
         }
 
+        $from = null;
+        $raw = $input->getOption('od');
+        if (\is_string($raw) && $raw !== '') {
+            $from = \DateTimeImmutable::createFromFormat('!Y-m-d', $raw);
+            if ($from === false) {
+                $io->error(sprintf('Neplatné datum „%s“, čeká se RRRR-MM-DD.', $raw));
+
+                return Command::INVALID;
+            }
+        }
+
         try {
-            $result = $this->sync->sync();
+            $result = $this->sync->sync($from);
         } catch (GuestInboxException $e) {
             $io->error($e->getMessage());
 

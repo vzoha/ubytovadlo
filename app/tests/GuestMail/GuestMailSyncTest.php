@@ -240,6 +240,27 @@ final class GuestMailSyncTest extends KernelTestCase
         self::assertSame(1, $this->sync()->outbound);
     }
 
+    public function testFromDateBackfillsOlderCorrespondence(): void
+    {
+        $this->inbox->receive('1', 'jana@example.com', 'Dnešní dotaz', '2030-06-09 10:00');
+        $this->sync();
+        $this->inbox->receive('2', 'stara@example.com', 'Poptávka na léto', '2028-03-01 10:00');
+        $this->inbox->send('3', 'stara@example.com', 'Re: Poptávka na léto', '2028-03-01 12:00');
+
+        $result = $this->sync(new \DateTimeImmutable('2028-01-01'));
+
+        self::assertSame(1, $result->inbound);
+        self::assertSame(1, $result->outbound);
+        self::assertCount(3, $this->emails()->findAll());
+    }
+
+    public function testRunWithoutFromDateKeepsIncrementalWindow(): void
+    {
+        $this->inbox->receive('2', 'stara@example.com', 'Poptávka na léto', '2028-03-01 10:00');
+
+        self::assertSame(0, $this->sync()->inbound);
+    }
+
     public function testUnreadableInboxFailsWithoutRecordingSync(): void
     {
         $this->inbox->failures['INBOX'] = new GuestInboxException('Připojení ke schránce hostů selhalo.');
@@ -253,7 +274,7 @@ final class GuestMailSyncTest extends KernelTestCase
         self::assertNull(static::getContainer()->get(SettingRepository::class)->getString(GuestMailSync::SYNCED_AT_KEY));
     }
 
-    private function sync(): GuestMailSyncResult
+    private function sync(?\DateTimeImmutable $from = null): GuestMailSyncResult
     {
         $container = static::getContainer();
 
@@ -266,7 +287,7 @@ final class GuestMailSyncTest extends KernelTestCase
             $this->clock,
         );
 
-        return $sync->sync();
+        return $sync->sync($from);
     }
 
     private function reservation(string $email, string $checkIn, ?string $code = null, ReservationStatus $status = ReservationStatus::CONFIRMED): Reservation

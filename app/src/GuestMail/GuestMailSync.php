@@ -63,17 +63,20 @@ class GuestMailSync
     }
 
     /**
+     * @param \DateTimeImmutable|null $from stáhnout poštu od tohoto dne (doplnění starší korespondence);
+     *                                      bez něj navazuje na minulý běh
+     *
      * @throws GuestInboxException když nejde přečíst doručené (bez odeslaných se běh obejde)
      */
-    public function sync(): GuestMailSyncResult
+    public function sync(?\DateTimeImmutable $from = null): GuestMailSyncResult
     {
         $now = $this->clock->now();
         $result = new GuestMailSyncResult();
 
-        $inbound = $this->importFolder(MailFolder::INBOX, $now, $result);
+        $inbound = $this->importFolder(MailFolder::INBOX, $from ?? $this->since(MailFolder::INBOX, $now), $now, $result);
         $outbound = [];
         try {
-            $outbound = $this->importFolder(MailFolder::SENT, $now, $result);
+            $outbound = $this->importFolder(MailFolder::SENT, $from ?? $this->since(MailFolder::SENT, $now), $now, $result);
         } catch (GuestInboxException $e) {
             $result->warnings[] = $e->getMessage();
         }
@@ -107,11 +110,11 @@ class GuestMailSync
     }
 
     /** @return list<GuestEmail> nově uložené */
-    private function importFolder(MailFolder $folder, \DateTimeImmutable $now, GuestMailSyncResult $result): array
+    private function importFolder(MailFolder $folder, \DateTimeImmutable $since, \DateTimeImmutable $now, GuestMailSyncResult $result): array
     {
         $direction = $folder === MailFolder::INBOX ? EmailDirection::INBOUND : EmailDirection::OUTBOUND;
         $candidates = array_filter(
-            $this->inbox->summaries($folder, $this->since($folder, $now)),
+            $this->inbox->summaries($folder, $since->setTime(0, 0)),
             fn (InboxSummary $s): bool => $this->isGuestCorrespondence($s, $direction),
         );
         // Od nejstarší, ať odpověď najde ve vlákně zprávu, na kterou reaguje.
