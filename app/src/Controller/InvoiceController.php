@@ -161,7 +161,8 @@ class InvoiceController extends AbstractController
             if ($issuedAt !== null && $dueAt !== null && $dueAt < $issuedAt) {
                 $errors[] = 'Splatnost nemůže být před vystavením.';
             }
-            if ($paidAt !== null && $issuedAt !== null && $paidAt < $issuedAt) {
+            // Platba přes portál předchází dokladu, u ní je dřívější datum platby správně.
+            if ($paidAt !== null && $issuedAt !== null && $paidAt < $issuedAt && !$paymentMethod->settledOnIssue()) {
                 $errors[] = 'Datum platby nemůže být před vystavením.';
             }
 

@@ -186,6 +186,9 @@ verzování dle [SemVer](https://semver.org/lang/cs/).
 
 ### Opraveno
 
+- **Datum platby u faktury placené přes portál.** Úprava faktury s platbou přes zprostředkovatele
+  přijme datum platby dřívější než datum vystavení — host platí portálu dřív, než doklad vznikne.
+
 - **Bezpečnostní aktualizace závislostí.** Symfony 7.4.23, league/commonmark 2.10.7 a navazující
   balíčky; `composer audit` bez nálezů.
 
