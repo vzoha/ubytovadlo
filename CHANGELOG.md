@@ -189,8 +189,8 @@ verzování dle [SemVer](https://semver.org/lang/cs/).
 - **Datum platby u faktury placené přes portál.** Úprava faktury s platbou přes zprostředkovatele
   přijme datum platby dřívější než datum vystavení — host platí portálu dřív, než doklad vznikne.
 
-- **Bezpečnostní aktualizace závislostí.** Symfony 7.4.23, league/commonmark 2.10.7 a navazující
-  balíčky; `composer audit` bez nálezů.
+- **Bezpečnostní aktualizace závislostí.** Symfony 7.4.24, Twig 3.31.1, league/commonmark 2.10.7
+  a navazující balíčky; `composer audit` bez nálezů.
 
 - **Zrušené rezervace se do DPH nepočítají.** Přehled DPH, podklad CSV, kontrola proti fakturám
   OTA i upozornění na vznik identifikované osoby berou jen nezrušené rezervace. Storno zdarma OTA

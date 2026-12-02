@@ -36,7 +36,7 @@
         "symfony/twig-bundle": "7.4.*",
         "symfony/validator": "7.4.*",
         "symfony/yaml": "7.4.*",
-        "twig/extra-bundle": "^3.24",
+        "twig/extra-bundle": "^3.31",
         "webklex/php-imap": "^6.2",
         "zbateson/mail-mime-parser": "^4.0.5"
     },
