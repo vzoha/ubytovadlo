@@ -40,20 +40,25 @@ final readonly class TaxBasis
         return $this->sum(static fn (TaxBasisLine $l): string => $l->commissionCzk);
     }
 
-    public function netCzk(): string
+    public function afterCommissionCzk(): string
     {
-        return $this->sum(static fn (TaxBasisLine $l): string => $l->netCzk());
+        return $this->sum(static fn (TaxBasisLine $l): string => $l->afterCommissionCzk());
     }
 
-    public function hasEstimates(): bool
+    public function hasEstimatedPayouts(): bool
     {
         foreach ($this->lines as $line) {
-            if ($line->estimate) {
+            if ($line->payoutEstimated) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    public function countWithoutInvoice(): int
+    {
+        return \count(array_filter($this->lines, static fn (TaxBasisLine $l): bool => $l->invoiceNumber === null));
     }
 
     /** @param callable(TaxBasisLine): string $amount */

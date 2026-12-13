@@ -9,10 +9,11 @@ verzování dle [SemVer](https://semver.org/lang/cs/).
 ### Přidáno
 
 - **Daňový podklad.** *Ekonomika → Daňový podklad* ukazuje příjmy z ubytování za rok podle data, kdy
-  peníze přišly: příjmy celkem, provizi portálů a částku přijatou na účet. U výplaty z Bookingu
-  nebo Airbnb je příjmem celá cena pobytu a provize je vedená zvlášť jako výdaj. Seznam plateb
-  obsahuje i ostatní příjmy z účtů a jde stáhnout jako CSV nebo PDF. Pobyty bez zapsané platby
-  jsou vypsané nad seznamem, odhadnuté výplaty z portálů jsou označené hvězdičkou.
+  peníze přišly: příjmy celkem, provizi portálů a částku po provizi. U pobytu z Bookingu nebo Airbnb
+  je příjmem celá cena pobytu z faktury hostovi, provize je vedená zvlášť jako výdaj; bez faktury
+  se příjem skládá z výplaty a provize a řádek je označený *bez faktury*. Pobyty bez zapsané platby
+  jsou vypsané nad seznamem, nezapsané výplaty z portálů jsou označené hvězdičkou. Úroky a ostatní
+  příjmy z účtů do podkladu nepatří. Podklad jde stáhnout jako CSV nebo PDF.
 
 - **Doplnění starší korespondence s hosty.** `app:guest-mail:sync --od=RRRR-MM-DD` stáhne poštu
   ze schránky hostů od zadaného dne a přiřadí ji k hostům a rezervacím. Zprávy, které už aplikace má,

@@ -21,31 +21,31 @@
 <table class="totals">
     <tr><td>Příjmy</td><td class="num"><strong>{{ basis.grossCzk|number_format(0, ',', ' ') }} Kč</strong></td></tr>
     <tr><td>Provize portálů</td><td class="num">{{ basis.commissionCzk|number_format(0, ',', ' ') }} Kč</td></tr>
-    <tr><td>Přijato na účet</td><td class="num">{{ basis.netCzk|number_format(0, ',', ' ') }} Kč</td></tr>
+    <tr><td>Po provizi</td><td class="num">{{ basis.afterCommissionCzk|number_format(0, ',', ' ') }} Kč</td></tr>
 </table>
 
 <table class="lines">
     <thead>
     <tr>
         <th>Přijato</th>
-        <th>Host / popis</th>
+        <th>Host</th>
         <th>Kanál</th>
-        <th>Doklad</th>
+        <th>Faktura</th>
         <th class="num">Příjem</th>
         <th class="num">Provize</th>
-        <th class="num">Na účet</th>
+        <th class="num">Po provizi</th>
     </tr>
     </thead>
     <tbody>
     {% for line in basis.lines %}
         <tr>
-            <td>{{ line.receivedOn|date('j. n. Y') }}</td>
-            <td>{{ line.description }}</td>
-            <td>{{ line.channel }}</td>
-            <td>{{ line.document }}</td>
-            <td class="num">{{ line.grossCzk|number_format(0, ',', ' ') }} Kč{% if line.estimate %} *{% endif %}</td>
+            <td>{{ line.receivedOn|date('j. n. Y') }}{% if line.payoutEstimated %} *{% endif %}</td>
+            <td>{{ line.reservation.guestName ?? '—' }}</td>
+            <td>{{ line.reservation.channel.label }}</td>
+            <td>{{ line.invoiceNumber ?? 'bez faktury' }}</td>
+            <td class="num">{{ line.grossCzk|number_format(0, ',', ' ') }} Kč</td>
             <td class="num">{{ line.commissionCzk|number_format(0, ',', ' ') }} Kč</td>
-            <td class="num">{{ line.netCzk|number_format(0, ',', ' ') }} Kč</td>
+            <td class="num">{{ line.afterCommissionCzk|number_format(0, ',', ' ') }} Kč</td>
         </tr>
     {% endfor %}
     </tbody>
@@ -54,13 +54,14 @@
         <td colspan="4">Celkem · {{ basis.lines|length }} plateb</td>
         <td class="num">{{ basis.grossCzk|number_format(0, ',', ' ') }} Kč</td>
         <td class="num">{{ basis.commissionCzk|number_format(0, ',', ' ') }} Kč</td>
-        <td class="num">{{ basis.netCzk|number_format(0, ',', ' ') }} Kč</td>
+        <td class="num">{{ basis.afterCommissionCzk|number_format(0, ',', ' ') }} Kč</td>
     </tr>
     </tfoot>
 </table>
 
 <p class="note">
     Příjmem je celá cena pobytu, provize portálu je výdaj.
-    {% if basis.hasEstimates %}* odhad z ceny pobytu a provize, výplata z portálu není zapsaná.{% endif %}
+    Bez faktury u pobytu z portálu: příjem je výplata + provize.
+    {% if basis.hasEstimatedPayouts %}* výplata z portálu není zapsaná, datum je den odjezdu.{% endif %}
     {% if basis.missingPayment is not empty %}Bez zapsané platby a mimo podklad: {{ basis.missingPayment|length }} pobytů.{% endif %}
 </p>

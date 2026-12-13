@@ -14,26 +14,24 @@ namespace App\TaxBasis;
 use App\Entity\Reservation;
 
 /**
- * Jedna přijatá platba v daňovém podkladu. Příjem je hrubý: u výplaty z portálu
- * se k ní přičítá provize, kterou si portál strhl, protože příjmem ubytovatele
- * je celá cena pobytu a provize je jeho výdaj.
+ * Jedna přijatá platba v daňovém podkladu. Příjem je celá cena pobytu; u pobytu
+ * z portálu je provize vedená zvlášť jako výdaj.
  */
 final readonly class TaxBasisLine
 {
     public function __construct(
         public \DateTimeImmutable $receivedOn,
-        public ?Reservation $reservation,
-        public string $description,
-        public string $channel,
-        public string $document,
+        public Reservation $reservation,
+        /** Faktura hostovi, ze které je částka; null = platba bez faktury. */
+        public ?string $invoiceNumber,
         public string $grossCzk,
         public string $commissionCzk,
-        /** Částka je odhad z ceny a provize — výplata z portálu není zapsaná. */
-        public bool $estimate,
+        /** Výplata z portálu není zapsaná — datum je den odjezdu. */
+        public bool $payoutEstimated,
     ) {
     }
 
-    public function netCzk(): string
+    public function afterCommissionCzk(): string
     {
         return bcsub($this->grossCzk, $this->commissionCzk, 2);
     }

@@ -52,20 +52,20 @@ final class TaxBasisController extends AbstractController
         \assert($out !== false);
         // UTF-8 BOM — Excel jinak háže diakritiku.
         fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, ['Datum přijetí', 'Host / popis', 'Kanál', 'Doklad', 'Příjem Kč', 'Provize Kč', 'Přijato Kč', 'Odhad'], ';', '"', '');
+        fputcsv($out, ['Datum přijetí', 'Host', 'Kanál', 'Faktura', 'Příjem Kč', 'Provize Kč', 'Po provizi Kč', 'Výplata nezapsaná'], ';', '"', '');
         foreach ($basis->lines as $line) {
             fputcsv($out, [
                 $line->receivedOn->format('d.m.Y'),
-                $line->description,
-                $line->channel,
-                $line->document,
+                $line->reservation->getGuestName() ?? '',
+                $line->reservation->getChannel()->label(),
+                $line->invoiceNumber ?? 'bez faktury',
                 self::csvAmount($line->grossCzk),
                 self::csvAmount($line->commissionCzk),
-                self::csvAmount($line->netCzk()),
-                $line->estimate ? 'ano' : '',
+                self::csvAmount($line->afterCommissionCzk()),
+                $line->payoutEstimated ? 'ano' : '',
             ], ';', '"', '');
         }
-        fputcsv($out, ['Celkem', '', '', '', self::csvAmount($basis->grossCzk()), self::csvAmount($basis->commissionCzk()), self::csvAmount($basis->netCzk()), ''], ';', '"', '');
+        fputcsv($out, ['Celkem', '', '', '', self::csvAmount($basis->grossCzk()), self::csvAmount($basis->commissionCzk()), self::csvAmount($basis->afterCommissionCzk()), ''], ';', '"', '');
         rewind($out);
         $content = (string) stream_get_contents($out);
         fclose($out);

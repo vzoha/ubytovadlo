@@ -17,15 +17,16 @@
     <p class="text-muted small mb-3">
         Příjmy z&nbsp;ubytování podle data, kdy peníze přišly — podklad pro daňovou evidenci a&nbsp;limit paušálu.
         U&nbsp;výplaty z&nbsp;portálu je příjmem celá cena pobytu, provize portálu je výdaj.
+        Úroky a&nbsp;ostatní příjmy z&nbsp;účtů do podkladu nepatří.
     </p>
 
     <div class="row g-3 mb-3">
-        {% for label, amount in {'Příjmy': basis.grossCzk, 'Provize portálů': basis.commissionCzk, 'Přijato na účet': basis.netCzk} %}
+        {% for label, amount in {'Příjmy': basis.grossCzk, 'Provize portálů': basis.commissionCzk, 'Po provizi': basis.afterCommissionCzk} %}
             <div class="col-md-4">
                 <div class="card h-100">
                     <div class="card-header py-1 small text-muted">{{ label }}</div>
                     <div class="card-body py-2">
-                        <span class="{{ loop.first ? 'fs-4 fw-bold' : 'fs-5' }} text-nowrap">{{ amount|number_format(0, ',', ' ') }} Kč{% if loop.first and basis.hasEstimates %} *{% endif %}</span>
+                        <span class="{{ loop.first ? 'fs-4 fw-bold' : 'fs-5' }} text-nowrap">{{ amount|number_format(0, ',', ' ') }} Kč</span>
                     </div>
                 </div>
             </div>
@@ -61,30 +62,24 @@
                 <thead class="text-muted">
                 <tr>
                     <th>Přijato</th>
-                    <th>Host / popis</th>
+                    <th>Host</th>
                     <th>Kanál</th>
-                    <th>Doklad</th>
+                    <th>Faktura</th>
                     <th class="text-end">Příjem</th>
                     <th class="text-end">Provize</th>
-                    <th class="text-end">Na účet</th>
+                    <th class="text-end">Po provizi</th>
                 </tr>
                 </thead>
                 <tbody>
                 {% for line in basis.lines %}
                     <tr>
-                        <td data-label="Přijato" class="text-nowrap">{{ line.receivedOn|date('j. n. Y') }}</td>
-                        <td data-label="Host / popis">
-                            {% if line.reservation %}
-                                <a href="{{ path('reservation_detail', {id: line.reservation.id}) }}">{{ line.description }}</a>
-                            {% else %}
-                                {{ line.description }}
-                            {% endif %}
-                        </td>
-                        <td data-label="Kanál">{{ line.channel }}</td>
-                        <td data-label="Doklad">{{ line.document }}</td>
-                        <td data-label="Příjem" class="text-end text-nowrap">{{ line.grossCzk|number_format(0, ',', ' ') }} Kč{% if line.estimate %} *{% endif %}</td>
+                        <td data-label="Přijato" class="text-nowrap">{{ line.receivedOn|date('j. n. Y') }}{% if line.payoutEstimated %} *{% endif %}</td>
+                        <td data-label="Host"><a href="{{ path('reservation_detail', {id: line.reservation.id}) }}">{{ line.reservation.guestName ?? '—' }}</a></td>
+                        <td data-label="Kanál">{{ line.reservation.channel.label }}</td>
+                        <td data-label="Faktura">{% if line.invoiceNumber %}{{ line.invoiceNumber }}{% else %}<span class="badge text-bg-warning">bez faktury</span>{% endif %}</td>
+                        <td data-label="Příjem" class="text-end text-nowrap">{{ line.grossCzk|number_format(0, ',', ' ') }} Kč</td>
                         <td data-label="Provize" class="text-end text-nowrap">{{ line.commissionCzk > 0 ? line.commissionCzk|number_format(0, ',', ' ') ~ ' Kč' : '—' }}</td>
-                        <td data-label="Na účet" class="text-end text-nowrap">{{ line.netCzk|number_format(0, ',', ' ') }} Kč</td>
+                        <td data-label="Po provizi" class="text-end text-nowrap">{{ line.afterCommissionCzk|number_format(0, ',', ' ') }} Kč</td>
                     </tr>
                 {% else %}
                     <tr class="table-empty"><td colspan="7" class="text-center text-muted py-3">V roce {{ basis.year }} zatím nepřišla žádná platba.</td></tr>
@@ -96,7 +91,7 @@
                         <td colspan="4">Celkem</td>
                         <td class="text-end text-nowrap">{{ basis.grossCzk|number_format(0, ',', ' ') }} Kč</td>
                         <td class="text-end text-nowrap">{{ basis.commissionCzk|number_format(0, ',', ' ') }} Kč</td>
-                        <td class="text-end text-nowrap">{{ basis.netCzk|number_format(0, ',', ' ') }} Kč</td>
+                        <td class="text-end text-nowrap">{{ basis.afterCommissionCzk|number_format(0, ',', ' ') }} Kč</td>
                     </tr>
                     </tfoot>
                 {% endif %}
@@ -104,7 +99,14 @@
         </div>
     </div>
 
-    {% if basis.hasEstimates %}
-        <p class="text-muted small mt-2">* odhad z&nbsp;ceny pobytu a&nbsp;provize — výplata z&nbsp;portálu není zapsaná. Skutečnou výplatu lze zapsat na detailu rezervace.</p>
+    {% if basis.countWithoutInvoice > 0 or basis.hasEstimatedPayouts %}
+        <ul class="text-muted small mt-2 ps-3">
+            {% if basis.countWithoutInvoice > 0 %}
+                <li><strong>Bez faktury</strong> ({{ basis.countWithoutInvoice }}) — platba nemá fakturu hostovi; u&nbsp;pobytu z&nbsp;portálu je příjem výplata + provize. Fakturu lze vystavit na detailu rezervace.</li>
+            {% endif %}
+            {% if basis.hasEstimatedPayouts %}
+                <li><strong>*</strong> výplata z&nbsp;portálu není zapsaná, datum je den odjezdu. Skutečnou výplatu lze zapsat na detailu rezervace.</li>
+            {% endif %}
+        </ul>
     {% endif %}
 {% endblock %}

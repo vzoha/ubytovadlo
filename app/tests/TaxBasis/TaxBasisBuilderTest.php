@@ -21,6 +21,7 @@ use App\Entity\ReservationReceipt;
 use App\Enum\AccountType;
 use App\Enum\Channel;
 use App\Enum\IncomeSource;
+use App\Enum\InvoiceType;
 use App\Enum\LedgerEntryType;
 use App\Enum\ReceiptOrigin;
 use App\Enum\ReservationStatus;
@@ -69,7 +70,7 @@ final class TaxBasisBuilderTest extends KernelTestCase
         self::assertCount(2, $basis->lines);
         self::assertSame('4500.00', $basis->grossCzk());
         self::assertSame('0.00', $basis->commissionCzk());
-        self::assertSame('Host Zálohový', $basis->lines[0]->description);
+        self::assertSame('Host Zálohový', $basis->lines[0]->reservation->getGuestName());
     }
 
     public function testOtaPayoutIsGrossedUpByCommissionOnce(): void
@@ -86,8 +87,33 @@ final class TaxBasisBuilderTest extends KernelTestCase
 
         self::assertSame('3000.00', $basis->grossCzk());
         self::assertSame('300.00', $basis->commissionCzk());
-        self::assertSame('2700.00', $basis->netCzk());
-        self::assertFalse($basis->hasEstimates());
+        self::assertSame('2700.00', $basis->afterCommissionCzk());
+        self::assertFalse($basis->hasEstimatedPayouts());
+        // Pobyt je jeden řádek s datem první výplaty, bez faktury hostovi.
+        self::assertCount(1, $basis->lines);
+        self::assertSame('2026-03-05', $basis->lines[0]->receivedOn->format('Y-m-d'));
+        self::assertNull($basis->lines[0]->invoiceNumber);
+        self::assertSame(1, $basis->countWithoutInvoice());
+    }
+
+    public function testOtaAmountComesFromGuestInvoice(): void
+    {
+        $booking = $this->reservation(Channel::BOOKING, '2026-03-01', 'Host Fakturovaný');
+        $booking->setCommissionAmount('300.00');
+        $booking->setCommissionCurrency('CZK');
+        $invoice = new Invoice('2026007', 2026, 7, InvoiceType::FULL, $booking, new \DateTimeImmutable('2026-03-03'), null);
+        $invoice->setTotalAmount('3050.00');
+        $this->em->persist($invoice);
+        // Odhad výplaty z ceny se od faktury liší (jiný kurz) — platí faktura.
+        $this->receipt($booking, '2700.00', '2026-03-03', IncomeSource::ESTIMATE, 0, ReceiptOrigin::ESTIMATE);
+        $this->em->flush();
+
+        $line = $this->build()->lines[0];
+
+        self::assertSame('2026007', $line->invoiceNumber);
+        self::assertSame('3050.00', $line->grossCzk);
+        self::assertSame('300.00', $line->commissionCzk);
+        self::assertSame('2750.00', $line->afterCommissionCzk());
     }
 
     public function testEstimateIsFlagged(): void
@@ -100,8 +126,8 @@ final class TaxBasisBuilderTest extends KernelTestCase
 
         $basis = $this->build();
 
-        self::assertTrue($basis->hasEstimates());
-        self::assertTrue($basis->lines[0]->estimate);
+        self::assertTrue($basis->hasEstimatedPayouts());
+        self::assertTrue($basis->lines[0]->payoutEstimated);
         self::assertSame('1000.00', $basis->grossCzk());
     }
 
@@ -118,19 +144,15 @@ final class TaxBasisBuilderTest extends KernelTestCase
         self::assertSame('0.00', $basis->grossCzk());
     }
 
-    public function testOtherIncomeFromAccountsIsIncluded(): void
+    public function testOtherIncomeFromAccountsIsExcluded(): void
     {
-        $entry = new LedgerEntry(LedgerEntryType::INCOME, new \DateTimeImmutable('2026-02-14'), 1200, $this->bank);
-        $entry->setNote('Storno poplatek');
+        // Úroky z účtu nejsou příjem z ubytování.
+        $entry = new LedgerEntry(LedgerEntryType::INCOME, new \DateTimeImmutable('2026-02-14'), 120, $this->bank);
+        $entry->setNote('Úroky');
         $this->em->persist($entry);
         $this->em->flush();
 
-        $basis = $this->build();
-
-        self::assertCount(1, $basis->lines);
-        self::assertSame('Storno poplatek', $basis->lines[0]->description);
-        self::assertNull($basis->lines[0]->reservation);
-        self::assertSame('1200.00', $basis->grossCzk());
+        self::assertSame([], $this->build()->lines);
     }
 
     public function testRealizedStayWithoutPaymentIsListedAsMissing(): void
@@ -153,7 +175,7 @@ final class TaxBasisBuilderTest extends KernelTestCase
 
         self::assertSame([], $basis->lines);
         self::assertSame([], $basis->missingPayment);
-        self::assertFalse($basis->hasEstimates());
+        self::assertFalse($basis->hasEstimatedPayouts());
     }
 
     private function build(): TaxBasis
