@@ -186,6 +186,9 @@ verzování dle [SemVer](https://semver.org/lang/cs/).
 
 ### Opraveno
 
+- **Konzole a cron na hostingu se zakázaným `putenv`.** Přesměrování dočasného adresáře
+  funguje i bez `putenv()`; `bin/console` a cron skripty se na takovém hostingu spustí.
+
 - **Datum platby u faktury placené přes portál.** Úprava faktury s platbou přes zprostředkovatele
   přijme datum platby dřívější než datum vystavení — host platí portálu dřív, než doklad vznikne.
 

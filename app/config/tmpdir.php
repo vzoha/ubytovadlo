@@ -29,7 +29,10 @@ $ubytovadloTmp = ($projectDir ?? \dirname(__DIR__)) . '/var/tmp';
 
 if (false === getenv('TMPDIR') && !@is_writable(sys_get_temp_dir())) {
     if ((is_dir($ubytovadloTmp) || @mkdir($ubytovadloTmp, 0o775, true)) && is_writable($ubytovadloTmp)) {
-        putenv('TMPDIR=' . $ubytovadloTmp);
+        // Hosting může mít putenv v disable_functions; $_ENV/$_SERVER pak stačí pro PHP část.
+        if (\function_exists('putenv')) {
+            putenv('TMPDIR=' . $ubytovadloTmp);
+        }
         $_ENV['TMPDIR'] = $_SERVER['TMPDIR'] = $ubytovadloTmp;
     }
 }
