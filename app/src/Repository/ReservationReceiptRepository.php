@@ -109,6 +109,29 @@ class ReservationReceiptRepository extends ServiceEntityRepository
         return $out;
     }
 
+    /**
+     * Které z rezervací mají v evidenci aspoň jednu platbu (i odhad).
+     *
+     * @param int[] $reservationIds
+     *
+     * @return array<int, true> reservationId => true
+     */
+    public function findReservationIdsWithReceipt(array $reservationIds): array
+    {
+        if ($reservationIds === []) {
+            return [];
+        }
+
+        $rows = $this->createQueryBuilder('r')
+            ->select('DISTINCT IDENTITY(r.reservation) AS rid')
+            ->andWhere('r.reservation IN (:ids)')
+            ->setParameter('ids', $reservationIds)
+            ->getQuery()
+            ->getScalarResult();
+
+        return array_fill_keys(array_map(static fn (array $row): int => (int) $row['rid'], $rows), true);
+    }
+
     public function findOneByOrigin(Reservation $reservation, ReceiptOrigin $originType, int $originId): ?ReservationReceipt
     {
         return $this->findOneBy([

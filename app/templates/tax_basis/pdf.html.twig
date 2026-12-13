@@ -1,0 +1,66 @@
+<style>
+    body { font-size: 9pt; color: #222; }
+    h1 { font-size: 14pt; margin: 0 0 2mm; }
+    .meta { color: #555; margin-bottom: 5mm; }
+    .totals { margin-bottom: 5mm; }
+    .totals td { padding: 0.8mm 6mm 0.8mm 0; }
+    table.lines { width: 100%; border-collapse: collapse; }
+    table.lines th { text-align: left; border-bottom: 0.4mm solid #333; padding: 1.2mm 1.5mm; font-weight: bold; }
+    table.lines td { border-bottom: 0.2mm solid #ccc; padding: 1.2mm 1.5mm; }
+    .num { text-align: right; }
+    tfoot td { border-top: 0.4mm solid #333; border-bottom: none; font-weight: bold; }
+    .note { color: #555; margin-top: 4mm; }
+</style>
+
+<h1>Daňový podklad {{ basis.year }} — příjmy z ubytování</h1>
+<div class="meta">
+    {{ issuer.name }}{% if issuer.street %}, {{ issuer.street }}, {{ issuer.zip }} {{ issuer.city }}{% endif %}<br>
+    Platby přijaté 1. 1. – {{ (basis.year == generatedOn|date('Y') ? generatedOn : date(basis.year ~ '-12-31'))|date('j. n. Y') }} · vytvořeno {{ generatedOn|date('j. n. Y') }}
+</div>
+
+<table class="totals">
+    <tr><td>Příjmy</td><td class="num"><strong>{{ basis.grossCzk|number_format(0, ',', ' ') }} Kč</strong></td></tr>
+    <tr><td>Provize portálů</td><td class="num">{{ basis.commissionCzk|number_format(0, ',', ' ') }} Kč</td></tr>
+    <tr><td>Přijato na účet</td><td class="num">{{ basis.netCzk|number_format(0, ',', ' ') }} Kč</td></tr>
+</table>
+
+<table class="lines">
+    <thead>
+    <tr>
+        <th>Přijato</th>
+        <th>Host / popis</th>
+        <th>Kanál</th>
+        <th>Doklad</th>
+        <th class="num">Příjem</th>
+        <th class="num">Provize</th>
+        <th class="num">Na účet</th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for line in basis.lines %}
+        <tr>
+            <td>{{ line.receivedOn|date('j. n. Y') }}</td>
+            <td>{{ line.description }}</td>
+            <td>{{ line.channel }}</td>
+            <td>{{ line.document }}</td>
+            <td class="num">{{ line.grossCzk|number_format(0, ',', ' ') }} Kč{% if line.estimate %} *{% endif %}</td>
+            <td class="num">{{ line.commissionCzk|number_format(0, ',', ' ') }} Kč</td>
+            <td class="num">{{ line.netCzk|number_format(0, ',', ' ') }} Kč</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot>
+    <tr>
+        <td colspan="4">Celkem · {{ basis.lines|length }} plateb</td>
+        <td class="num">{{ basis.grossCzk|number_format(0, ',', ' ') }} Kč</td>
+        <td class="num">{{ basis.commissionCzk|number_format(0, ',', ' ') }} Kč</td>
+        <td class="num">{{ basis.netCzk|number_format(0, ',', ' ') }} Kč</td>
+    </tr>
+    </tfoot>
+</table>
+
+<p class="note">
+    Příjmem je celá cena pobytu, provize portálu je výdaj.
+    {% if basis.hasEstimates %}* odhad z ceny pobytu a provize, výplata z portálu není zapsaná.{% endif %}
+    {% if basis.missingPayment is not empty %}Bez zapsané platby a mimo podklad: {{ basis.missingPayment|length }} pobytů.{% endif %}
+</p>

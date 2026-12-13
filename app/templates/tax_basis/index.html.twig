@@ -1,0 +1,110 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Daňový podklad {{ basis.year }} — {{ brand_name }}{% endblock %}
+
+{% block body %}
+    <a href="{{ path('economics_overview', {year: basis.year}) }}" class="text-decoration-none small">← Ekonomika {{ basis.year }}</a>
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 mt-1">
+        <h1 class="h3 mb-0">Daňový podklad {{ basis.year }}</h1>
+        <div class="btn-group">
+            {% for y in years %}
+                <a href="{{ path('tax_basis', {year: y}) }}"
+                   class="btn btn-sm btn-outline-secondary {{ y == basis.year ? 'active' : '' }}">{{ y }}</a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <p class="text-muted small mb-3">
+        Příjmy z&nbsp;ubytování podle data, kdy peníze přišly — podklad pro daňovou evidenci a&nbsp;limit paušálu.
+        U&nbsp;výplaty z&nbsp;portálu je příjmem celá cena pobytu, provize portálu je výdaj.
+    </p>
+
+    <div class="row g-3 mb-3">
+        {% for label, amount in {'Příjmy': basis.grossCzk, 'Provize portálů': basis.commissionCzk, 'Přijato na účet': basis.netCzk} %}
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-header py-1 small text-muted">{{ label }}</div>
+                    <div class="card-body py-2">
+                        <span class="{{ loop.first ? 'fs-4 fw-bold' : 'fs-5' }} text-nowrap">{{ amount|number_format(0, ',', ' ') }} Kč{% if loop.first and basis.hasEstimates %} *{% endif %}</span>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    {% if basis.missingPayment is not empty %}
+        <div class="alert alert-warning small">
+            <strong>Pobyty bez zapsané platby · {{ basis.missingPayment|length }}</strong> — do podkladu se nepočítají, dokud u&nbsp;nich platba není.
+            <ul class="mb-0 mt-1">
+                {% for r in basis.missingPayment %}
+                    <li>
+                        <a href="{{ path('reservation_detail', {id: r.id}) }}">{{ r.guestName ?? 'Bez jména' }}</a>
+                        · {{ r.checkIn|date('j. n. Y') }} · {{ r.channel.label }}
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span>Platby · {{ basis.lines|length }}</span>
+            {% if basis.lines is not empty %}
+                <div class="d-flex gap-2">
+                    <a href="{{ path('tax_basis_csv', {year: basis.year}) }}" class="btn btn-sm btn-outline-secondary">Stáhnout CSV</a>
+                    <a href="{{ path('tax_basis_pdf', {year: basis.year}) }}" class="btn btn-sm btn-outline-secondary">Stáhnout PDF</a>
+                </div>
+            {% endif %}
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0 small table-stack">
+                <thead class="text-muted">
+                <tr>
+                    <th>Přijato</th>
+                    <th>Host / popis</th>
+                    <th>Kanál</th>
+                    <th>Doklad</th>
+                    <th class="text-end">Příjem</th>
+                    <th class="text-end">Provize</th>
+                    <th class="text-end">Na účet</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for line in basis.lines %}
+                    <tr>
+                        <td data-label="Přijato" class="text-nowrap">{{ line.receivedOn|date('j. n. Y') }}</td>
+                        <td data-label="Host / popis">
+                            {% if line.reservation %}
+                                <a href="{{ path('reservation_detail', {id: line.reservation.id}) }}">{{ line.description }}</a>
+                            {% else %}
+                                {{ line.description }}
+                            {% endif %}
+                        </td>
+                        <td data-label="Kanál">{{ line.channel }}</td>
+                        <td data-label="Doklad">{{ line.document }}</td>
+                        <td data-label="Příjem" class="text-end text-nowrap">{{ line.grossCzk|number_format(0, ',', ' ') }} Kč{% if line.estimate %} *{% endif %}</td>
+                        <td data-label="Provize" class="text-end text-nowrap">{{ line.commissionCzk > 0 ? line.commissionCzk|number_format(0, ',', ' ') ~ ' Kč' : '—' }}</td>
+                        <td data-label="Na účet" class="text-end text-nowrap">{{ line.netCzk|number_format(0, ',', ' ') }} Kč</td>
+                    </tr>
+                {% else %}
+                    <tr class="table-empty"><td colspan="7" class="text-center text-muted py-3">V roce {{ basis.year }} zatím nepřišla žádná platba.</td></tr>
+                {% endfor %}
+                </tbody>
+                {% if basis.lines is not empty %}
+                    <tfoot>
+                    <tr class="fw-bold">
+                        <td colspan="4">Celkem</td>
+                        <td class="text-end text-nowrap">{{ basis.grossCzk|number_format(0, ',', ' ') }} Kč</td>
+                        <td class="text-end text-nowrap">{{ basis.commissionCzk|number_format(0, ',', ' ') }} Kč</td>
+                        <td class="text-end text-nowrap">{{ basis.netCzk|number_format(0, ',', ' ') }} Kč</td>
+                    </tr>
+                    </tfoot>
+                {% endif %}
+            </table>
+        </div>
+    </div>
+
+    {% if basis.hasEstimates %}
+        <p class="text-muted small mt-2">* odhad z&nbsp;ceny pobytu a&nbsp;provize — výplata z&nbsp;portálu není zapsaná. Skutečnou výplatu lze zapsat na detailu rezervace.</p>
+    {% endif %}
+{% endblock %}
